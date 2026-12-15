@@ -1,8 +1,7 @@
-# Ready2Record
+# Ready2Record changelog
 
 ## 0.3.1
 
-Unter **Einstellungen → Aufnahme & Speicher** können Sie kurze Aufnahmen automatisch
-in den Papierkorb verschieben lassen. Die Option ist standardmäßig ausgeschaltet.
-Der Schieberegler reicht von 5 Sekunden bis 5 Minuten und steht anfangs auf 15 Sekunden.
-Die Einstellung gilt für neue Audio- und Videoaufnahmen. Vorhandene Aufnahmen bleiben erhalten.
+You can now automatically move short recordings to the macOS Trash. Enable this option in recording and storage settings and choose a threshold between 5 seconds and 5 minutes. The default threshold is 15 seconds.
+
+The feature is off by default. It applies only to new audio and video recordings. Existing files stay in your library.

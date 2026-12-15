@@ -1,11 +1,11 @@
-# Native Mac call sessions — issue #5
+# Native Mac call sessions
 
 The intended first target is Apple's normal Mac calling flow: Phone / FaceTime, including calls relayed through an iPhone. WhatsApp, Teams and browser calls are outside this first implementation.
 
 ## Behavior
 
-- Session starten explicitly arms observation; it does not immediately record. An already-active call candidate can start recording after two seconds of continuous evidence.
-- Session beenden disables observation and finishes an automatically started recording, including if start/permissions are still pending. A separately started manual recording stays under manual control.
+- Starting a session explicitly arms observation; it does not immediately record. An already-active call candidate can start recording after two seconds of continuous evidence.
+- Ending a session disables observation and finishes an automatically started recording, including if start/permissions are still pending. A separately started manual recording stays under manual control.
 - Five seconds of continuously inactive native audio stops/saves the automatic recording and re-arms the session for the next call.
 - Manual recording remains available. Manual stop suppresses automatic restart until a confirmed inactive interval precedes a new candidate.
 - Session state is shared across windows and never persisted across app launches. Recording visibility, permission handling and the existing recording/transcription/storage pipeline remain in place.

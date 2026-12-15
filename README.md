@@ -1,204 +1,115 @@
 # Ready2Record
 
-Gesprächsrecorder für macOS mit Audioaufnahmen als M4A und manuellen Meeting-Fensteraufnahmen als MP4. Die App enthält eine Aufnahmeübersicht, einen Player und lokale Transkription.
+Record your microphone and system audio together on macOS, capture a meeting window, and transcribe recordings locally with Whisper. Keep recordings, editable transcripts, and notes together in a folder you choose.
 
-Der Aufnahmeansatz ist von [QuickRecorder](https://github.com/lihaoyun6/QuickRecorder) abgeleitet (AGPL-3.0, siehe `LICENSE`). Systemaudio wird mit einem Core-Audio-Process-Tap erfasst.
+**macOS 14.2 or later** · [Build from source](#build-from-source) · [Changelog](CHANGELOG.md) · [AGPL v3](LICENSE)
 
-## Bauen und starten
+English is the default interface language. To switch between English and German, open **Settings → General → Language**.
 
-Voraussetzung: macOS 14.2 oder neuer und installierte Apple Command Line Tools.
+## Build from source
 
-```bash
+Install the Apple Command Line Tools and make sure you have an internet connection. In Terminal, run the following commands.
+
+```sh
+git clone https://github.com/HephX/Ready2Record-macOS.git
+cd Ready2Record-macOS
 ./build.sh
 open build/Ready2Record.app
 ```
 
-Das App-Icon wird bei jedem Build automatisch in das App-Bundle übernommen. Die
-gewählte Vorlage liegt in `Resources/AppIcon.png`, das fertige macOS-Icon in
-`Resources/AppIcon.icns`. Für den normalen Build ist keine Bildkonvertierung nötig.
+The build produces an ad hoc signed app for local testing on the build Mac’s architecture. Apple Silicon has been tested. Intel builds still need separate verification. The build uses the included app icon and requires no image conversion.
 
-Nach einem Update die laufende App beenden und die aktuelle Version bauen/starten:
+To update a local checkout, run `git pull --ff-only`, quit the running app, then repeat the build and open commands.
 
-```bash
-git pull --ff-only && ./build.sh && open build/Ready2Record.app
+## Record a conversation
+
+Get everyone’s consent before recording. Grant microphone and system audio permissions when macOS prompts you. Video capture also requires screen recording permission.
+
+| Mode | How it works |
+| --- | --- |
+| Manual audio | Start a recording from the bottom of the sidebar. Ready2Record saves your microphone and system audio together as an M4A file. |
+| Meeting video | Open the arrow next to manual recording and choose video. If Ready2Record finds one Teams or Google Meet window, it starts immediately. Otherwise, choose a window. Stop recording or close the window to save an MP4. |
+| Native calls | Start a session to monitor Phone or FaceTime audio activity. A red dot means monitoring is active. The recording status shows when capture actually begins. [Detection limits and tests](docs/native-call-session.md) |
+
+**For browser meetings, use a dedicated window.** Switching tabs changes what appears in the video. The recording can include sound from other tabs in the same browser. Muting yourself in the meeting leaves Ready2Record’s microphone active.
+
+You can cancel while waiting for audio. During capture, stop to save or cancel and confirm to discard. The session indicator stays still when Reduce Motion is enabled.
+
+## Transcribe and take notes
+
+1. Select a recording and choose the transcription action. The first time, confirm the Whisper model download from Hugging Face. Transcription starts automatically once setup finishes.
+2. Follow progress in the transcript panel. The indicator reaches 100% once the transcript has been saved.
+3. Use the pencil to edit, the circular arrow to transcribe again, or the copy button to copy the entire transcript, even when collapsed.
+
+If you already have a transcript, choose the paste action, press **⌘V**, edit the text, and save. This works without a speech model. Cancel to discard the draft.
+
+Write notes below the transcript and click the save icon. Unsaved drafts survive selection changes. Use the save icon’s context menu to discard changes. Notes and transcripts collapse independently. Pending note edits lock the recording’s location and file associations.
+
+### What stays on your Mac
+
+Speech recognition runs locally. The transcription helper never uploads your recordings. The app checks for updates through Sparkle. The optional [Close integration](docs/close-integration.md) queries CRM records to suggest filenames.
+
+The app bundles Python 3.12 and its dependencies. Running the built app requires no separate Python installation or developer tools. Before every transcription, Ready2Record verifies the model and checks the runtime offline. Retry interrupted downloads to reuse verified files. Setup can also reuse matching files from the default Hugging Face cache after checksum verification. It leaves older virtual environments untouched.
+
+Model and setup files live under `~/Library/Application Support/Ready2Record/` in `models/` and `transcription/`.
+
+## Manage your library
+
+New recordings appear in the inbox. Create nested folders in the sidebar. Folder counts distinguish direct recordings from totals including subfolders. Sort by name, longest duration, or newest first. The sort order persists across launches.
+
+- **Find recordings.** Search by name and select individual days across months. Dots mark days with matching recordings in the current folder. Apply filters to the current window. Starting a new recording or switching storage locations resets search and filters.
+- **Filter by duration.** The range starts at 10 seconds, with 10-second steps up to 2 minutes, 30-second steps up to 10 minutes, then one-minute steps. Both bounds are inclusive. The 20+ setting leaves the upper bound open. Move both handles all the way right for recordings over 20 minutes. Clear the duration filter to keep selected dates and include shorter recordings. With a duration filter active, files appear once their duration is known.
+- **Select and move.** Enter selection mode to mark multiple rows or select all visible recordings. Outside this mode, selection stays single even with ⌘ or Shift. Drag a marked row to move the selection, or an unmarked row to move only that recording. Drop onto a folder or the inbox. You can also use the folder icon or context menu. Finishing selection mode keeps one recording selected.
+- **Manage folders.** Right-click a custom folder to open it in Finder, rename it, or move it and its contents to the Trash after confirmation. The inbox and library root are protected.
+
+Recordings, transcripts, and notes move and rename together. Conflicting filenames block the move. Moves are disabled during recording and transcription.
+
+### Storage
+
+The default root is `~/Music/Ready2Record/`. Choose a different root in Settings or restore the default at any time outside an active operation.
+
+| Folder | Contents |
+| --- | --- |
+| `Audio/` | M4A and MP4 recordings |
+| `Transcripts/` | UTF-8 transcripts with matching filenames and subfolders |
+| `Notes/` | Optional UTF-8 notes |
+| `.intermediate-recordings/` | Recovery files and timing diagnostics |
+
+Existing libraries keep their legacy folder names where present (`Transkripte`, `Notizen`, and `.zwischenaufnahmen`). Switching roots recreates the folder structure, including empty folders. Existing files stay in place. Select the previous root to see them again.
+
+If the saved location becomes unavailable or read-only, reconnect it or choose another location before recording. The app never silently switches destinations. Recording, model setup, and transcription temporarily lock the location.
+
+### Automatically discard short recordings
+
+This option is off by default. In recording and storage settings, choose a threshold from 5 seconds to 5 minutes in 5-second steps. The default is 15 seconds.
+
+Only new recordings shorter than the threshold go to the macOS Trash. A recording exactly 15 seconds long stays in the library at the default setting. The rule uses the finished file’s duration and covers manual audio, automatic calls, and meeting video. If the duration is unknown or the Trash is unavailable, the app keeps the file and shows a warning.
+
+## Troubleshooting
+
+Enable extended diagnostics in Settings, reproduce the problem, then export the JSONL log. Logging is off by default. The preference persists across launches. Turning it off stops new entries immediately. Clear the logs separately to remove existing entries.
+
+Ready2Record keeps up to two files of about 1 MB each in `~/Library/Logs/Ready2Record/`. They include timestamps, app and macOS versions, architecture, events, error codes, and source locations. They exclude recording names, full paths, audio, transcripts, notes, and raw transcription output. Logs are never uploaded automatically. Recovery timing files are managed separately.
+
+## Development and testing
+
+Set `R2R_RECORDINGS_DIR` to a temporary directory to isolate test recordings. This disables the location picker for that process and preserves the saved preference.
+
+```sh
+bash Tools/run_audio_selftest.sh
+bash Tools/run_audio_drift_selftest.sh
+bash Tools/run_call_session_selftest.sh
+bash Tools/run_close_integration_selftest.sh
 ```
 
-`git pull` aktualisiert die Projektdateien; der Build aktualisiert das App-Bundle
-einschließlich Dock- und Finder-Icon. Gestartet wird die App im Ordner `build`.
+The audio self-test uses synthetic buffers to check PCM format, frame counts, timestamps, channel data after the input buffers are released, invalid layouts, and decoding both channels of a file written by TrackWriter. It cleans up temporary files and returns a nonzero status on failure. Run `swift test` with an XCTest-capable SDK for the full suite.
 
-Die App fragt bei der ersten Nutzung nach den erforderlichen Audio-Berechtigungen. Die Aufnahme startet per Button. Der Build verwendet standardmäßig eine Ad-hoc-Signatur; mit `SIGN_ID="Apple Development: …" ./build.sh` lässt sich ein eigenes vorhandenes Zertifikat verwenden.
+For a hardware check, record your voice alongside audio from another app, listen to the result, and start a second recording. This exercises the real process tap, permissions, and restart behavior. See [audio drift verification](docs/audio-drift-verification.md) for long-session tests.
 
-## Meeting mit Video aufnehmen
+The build runs `scripts/package-transcription.sh` to download a SHA-256-pinned standalone Python distribution and install binary wheels pinned in `transcriber/requirements.txt`. Missing wheels fail the build. Developers can run `setup_transcription.sh` after building to invoke the bundled helper.
 
-Über den Pfeil neben **Manuell aufnehmen** lässt sich **Meeting mit Video** auswählen. Ready2Record merkt sich den Modus. Ein Klick auf den Aufnahmebutton startet die Fenstersuche. Bei genau einem erkennbaren Teams- oder Meet-Fenster startet die Aufnahme direkt. Bei mehreren oder unklaren Treffern erscheint die Fensterauswahl. Für die Erkennung benötigt Ready2Record die macOS-Berechtigung zur Bildschirmaufnahme.
+The helper uses faster-whisper small on CPU with int8 quantization, a beam size of 5, and voice activity detection. To extend post-save behavior, see `Recorder.onRecordingSaved` in [Recorder.swift](Sources/Ready2Record/Recorder.swift).
 
-Für Teams oder Meet im Browser empfiehlt sich ein eigenes Meeting-Fenster. Ein Tabwechsel im aufgenommenen Fenster ist im Video sichtbar. Die Tonspur enthält das Standardmikrofon und den Ton der ausgewählten App, einschließlich anderer hörbarer Tabs desselben Browsers. Die Stummschaltung im Meeting steuert das Mikrofon von Ready2Record nicht.
+## License and credits
 
-**Aufnahme stoppen** oder das Schließen des aufgenommenen Fensters speichert die MP4 in der Bibliothek. Dort lässt sie sich abspielen und lokal transkribieren. **Session starten** verwendet weiterhin die Audioaufnahme für native Anrufe.
-
-## Audiokonvertierung prüfen
-
-Der ausführbare Selbsttest benötigt kein XCTest und keine Aufnahme von Mikrofon oder Systemaudio:
-
-```bash
-./Tools/run_audio_selftest.sh
-```
-
-Das Skript kompiliert die tatsächlichen Produktionsdateien `AudioSampleBufferConversion.swift`, `TrackWriter.swift` und `RecorderError.swift` gemeinsam mit dem Testcode. Es prüft:
-
-- Float32-Stereo mit verschachtelten und getrennten Kanälen, jeweils mit Signal und gültiger Stille.
-- Framezahl, Zeitstempel, Datenbereitschaft und unverändertes PCM-Format.
-- Alle Samples beider Kanäle, nachdem die ursprünglichen Eingabepuffer überschrieben und freigegeben wurden.
-- Die Ablehnung unvollständiger oder widersprüchlicher Pufferlayouts.
-- Das Schreiben mehrerer PCM-Puffer mit dem echten TrackWriter sowie das vollständige Decodieren der erzeugten M4A-Datei mit Audiosignal auf beiden Kanälen.
-
-Bei einem fehlgeschlagenen Check endet der Test mit einem Fehlerstatus. Temporäre Testdateien werden anschließend entfernt. Mit einem verfügbaren XCTest-SDK führt `swift test` dieselben Prüfungen aus.
-
-Ein bestandener Selbsttest prüft die Konvertierung und das Schreiben. Für eine vollständige Aufnahmeprüfung auf dem Ziel-Mac muss zusätzlich eine kurze Aufnahme mit hörbarem Audio aus einer anderen App und der eigenen Stimme erfolgen. Danach die Datei anhören und eine zweite Aufnahme starten. So werden auch der tatsächliche Process-Tap, die Berechtigungen und das Stoppen/erneute Starten geprüft.
-
-## Aufnahmen, Transkripte und Notizen
-
-- Aufnahmen liegen als `<Name>.m4a` oder `<Name>.mp4` in `~/Music/Ready2Record/Audio/`.
-- Transkripte: `~/Music/Ready2Record/Transkripte/<Name>.txt`
-- Notizen: `~/Music/Ready2Record/Notizen/<Name>.txt`
-- Zwischenaufnahmen bei Fehlern: `~/Music/Ready2Record/.zwischenaufnahmen/`
-
-Unter **Ready2Record → Einstellungen … → Speicherort** (oder über **Einstellungen** unten links) lässt sich ein anderer Stammordner auswählen. Der native Ordnerdialog
-speichert die Auswahl dauerhaft. Neue Aufnahmen, Transkripte, Notizen und Zwischenaufnahmen
-liegen dort in derselben Unterordnerstruktur. **Standard wiederherstellen** wechselt
-zurück zu `~/Music/Ready2Record`.
-
-Beim Wechsel des Stammordners wird die vorhandene Ordnerstruktur am neuen Ziel unter Audio, Transkripte und Notizen angelegt – auch wenn die Ordner noch leer sind. Vorhandene Aufnahmen werden dabei weder verschoben noch kopiert oder gelöscht. Die Übersicht
-zeigt den aktuell gewählten Ordner; ältere Aufnahmen werden durch erneute Auswahl
-ihres bisherigen Ordners wieder sichtbar. Umbenennen ändert Audio, Transkript und Notiz gemeinsam am ursprünglichen Speicherort.
-
-Während Aufnahme, Transkription oder Einrichtung ist ein Ordnerwechsel gesperrt.
-Ist der gespeicherte Ordner nicht erreichbar oder nicht beschreibbar, erscheint ein
-Hinweis. Neue Aufnahmen starten erst wieder, wenn der Ordner erreichbar ist oder in
-den Einstellungen ein anderer Ordner bzw. der Standard gewählt wurde. Es erfolgt
-kein stiller Wechsel des Speicherorts.
-
-Für Entwickler bleibt `R2R_RECORDINGS_DIR` als temporäre Vorgabe möglich. Bei dieser
-Vorgabe ist die Ordnerauswahl in den Einstellungen deaktiviert; die gespeicherte
-Nutzerauswahl bleibt unverändert.
-
-### Kurze Aufnahmen automatisch löschen
-
-Unter **Einstellungen → Aufnahme & Speicher** lässt sich **Kurze Aufnahmen automatisch löschen**
-per Häkchen aktivieren. Die Option ist anfangs ausgeschaltet. Der Regler reicht in
-5-Sekunden-Schritten von 5 Sekunden bis 5 Minuten. Voreingestellt sind 15 Sekunden.
-
-Die Einstellung gilt ab dem nächsten Aufnahmestart für automatische Anrufe, manuelle
-Audioaufnahmen und Meeting-Videos. Ausschlaggebend ist die Länge der fertigen Datei.
-Bei einer Grenze von 15 Sekunden wandert eine kürzere Aufnahme in den macOS-Papierkorb,
-ab genau 15 Sekunden bleibt sie in der Bibliothek. Bereits vorhandene Aufnahmen bleiben
-unverändert. Wenn die Dauer unbekannt oder der Papierkorb nicht verfügbar ist, wird
-die Aufnahme mit einem Hinweis gespeichert.
-
-## Bibliothek organisieren
-
-Die linke Spalte zeigt **Alle Aufnahmen**, den **Eingang** und eigene Ordner.
-Unter jedem Ordner steht die Anzahl der Aufnahmen; bei Unterordnern werden direkte
-und gesamte Anzahl unterschieden. Das kompakte Sortiermenü bietet **Name** (A–Z),
-**Dauer** (längste zuerst) und **Neueste**. Die Auswahl bleibt nach Neustarts erhalten.
-
-Mit **Filter** neben dem Suchfeld lassen sich einzelne Tage auch über mehrere Monate
-hinweg auswählen. Punkte markieren Tage mit Aufnahmen im aktuellen Ordner, die zur
-Namenssuche passen. Maßgeblich ist das Datum in der Aufnahmeliste. Unter
-**Gesprächsdauer** legen Sie mit dem linken Griff die Mindestdauer und mit dem
-rechten die Höchstdauer fest. Die Skala beginnt bei 10 Sekunden. Bis 2 Minuten
-rastet der Regler alle 10 Sekunden ein, bis 10 Minuten alle 30 Sekunden und
-danach in Minutenschritten. Die angezeigten Grenzen zählen mit.
-Steht der rechte Griff auf **20+ Min.**, bleibt die Höchstdauer offen.
-Ziehen Sie beide Griffe ganz nach rechts, um nur Gespräche über 20 Minuten
-anzuzeigen. Das × neben der Dauer hebt die Zeitgrenzen auf und behält die
-Tagesauswahl bei. Ohne Dauerfilter sind auch Aufnahmen unter 10 Sekunden sichtbar.
-Bei aktiver Zeitgrenze erscheinen Aufnahmen, sobald ihre Dauer bekannt ist und passt.
-**Anwenden** übernimmt die Auswahl für dieses Fenster. Über das × unter dem Suchfeld
-lässt sich jeder Filter einzeln entfernen. Eine neue Aufnahme oder ein Wechsel des
-Speicherorts setzt Suche und Filter zurück.
-
-Mit **Neuer Ordner** lassen sich auch Unterordner anlegen. Neue Aufnahmen landen
-zunächst im Eingang. Über **Auswählen** mehrere Aufnahmen per einfachem Klick markieren; **Alle auswählen**
-markiert alle Aufnahmen der aktuellen Ansicht. Außerhalb dieses Modus ist nur eine Aufnahme auswählbar, auch mit ⌘/⇧. **Fertig** reduziert die Auswahl auf eine Aufnahme.
-Zum Verschieben eine Aufnahme auf den Zielordner oder **Eingang** in der linken Seitenleiste ziehen. Im Auswahlmodus nimmt das Ziehen einer markierten Aufnahme die ganze Auswahl mit; eine nicht markierte Aufnahme wird allein verschoben. Alternativ bleiben das Ordnersymbol und **Verschieben …** im Kontextmenü verfügbar.
-
-Per Rechtsklick auf einen eigenen Ordner lässt er sich im Finder öffnen, umbenennen
-oder nach Bestätigung mit allen Unterordnern, Aufnahmen, Transkripten und Notizen in den
-Papierkorb verschieben. Eingang und Bibliothekswurzel sind davon ausgenommen.
-
-Audio, vorhandenes Transkript und Notiz werden gemeinsam verschoben. Die Ordner liegen
-spiegelgleich unter `Audio/`, `Transkripte/` und bei vorhandenen Notizen `Notizen/`; später erstellte Transkripte landen
-automatisch im passenden Unterordner. Namenskonflikte werden ohne Überschreiben
-abgewiesen. Während Aufnahme oder Transkription sind Verschiebevorgänge gesperrt.
-
-Die Oberfläche nutzt auf macOS 26 und neuer natives Liquid Glass, auf älteren
-Versionen macOS-Materialien. Hell/Dunkel/System und „Transparenz reduzieren“ werden
-berücksichtigt.
-
-## Notizen und Transkriptansicht
-
-Für Aufnahmen ohne Transkript stehen im Abschnitt **Transkript** zwei Aktionen zur Wahl.
-**Transkribieren** startet die lokale Spracherkennung. Über **Transkript einfügen**
-können Sie bereits vorhandenen Text mit **⌘V** einfügen, bearbeiten und speichern.
-Dafür ist kein Sprachmodell erforderlich. **Abbrechen** verwirft den Entwurf.
-Über das Stift-Symbol lässt sich der gespeicherte Text bearbeiten. Der kreisförmige
-Pfeil startet eine neue Transkription der Aufnahme.
-
-Unter dem Transkript steht die Notiz zur ausgewählten Aufnahme. Sie können direkt in das Textfeld schreiben und mit dem Speicher-Icon oben rechts speichern.
-Ungespeicherte Eingaben bleiben beim Wechsel der Aufnahme erhalten; über das Kontextmenü
-des Speicher-Icons lassen sich Änderungen verwerfen.
-Notizen werden lokal als UTF-8-Text gespeichert, mit demselben Basisnamen und
-Unterordner wie die Aufnahme. Umbenennen, Verschieben und Papierkorb-Aktionen
-beziehen die Notizen mit ein. Bestehende Aufnahmen benötigen keine Migration.
-Während der Notizbearbeitung bleiben Speicherort und Dateizuordnung gesperrt.
-
-**Transkript** und **Notiz** lassen sich unabhängig über ihren Titel auf- und
-zuklappen. Der Kopierknopf rechts im Transkriptkopf kopiert den gesamten Text,
-auch wenn der Abschnitt zugeklappt ist.
-
-## Lokale Transkription
-
-Die fertige App bringt eine eigenständige Python-3.12-Runtime und alle binären
-Abhängigkeiten mit. Beim ersten Klick auf **Transkribieren** führt ein nativer
-Dialog durch den einmaligen Modelldownload. Danach startet dieselbe Aufnahme
-automatisch. Audio bleibt lokal; nur Modelldateien werden von Hugging Face geladen.
-Python, Homebrew, Git oder Entwicklerwerkzeuge sind auf dem Nutzer-Mac nicht nötig.
-
-Das Modell und Setup-Daten liegen unter
-`~/Library/Application Support/Ready2Record/{models,transcription}`.
-Vor jeder Transkription erfolgen ein Offline-Selbsttest und eine Modellprüfung.
-Beim Prüfen und Laden des Modells zeigt die App den aktuellen Schritt an.
-Danach zeigen der Balken im Transkriptbereich und die Prozentangabe in der Liste,
-bis zu welcher Stelle der Aufnahme die Spracherkennung gekommen ist. Die Anzeige
-aktualisiert sich abschnittsweise und erreicht 100 % erst nach erfolgreichem Speichern.
-Abgebrochene Downloads können erneut gestartet werden; intakte Dateien werden
-wiederverwendet. Ein alter Standard-Hugging-Face-Cache wird nach Prüfsummenprüfung
-übernommen. Die alte venv wird nicht mehr ausgeführt oder gelöscht.
-
-Beim Build lädt `scripts/package-transcription.sh` eine per SHA-256 fixierte
-Python-Build-Standalone-Distribution und installiert ausschließlich binäre Wheels
-mit den Versionen aus `transcriber/requirements.txt`. Der Build benötigt Netzwerk,
-endet bei fehlenden Wheels mit einem Fehler und baut für die Architektur des
-Build-Macs. `setup_transcription.sh` ist nur noch ein optionaler Entwickler-Aufruf
-des bereits gebündelten Helpers nach `./build.sh`.
-
-`transcriber/transcribe.py` verwendet faster-whisper mit `small`, CPU/int8, `beam_size=5` und Sprachaktivitätserkennung; adaptiert aus [HephX/transcripter](https://github.com/HephX/transcripter). Der Erweiterungspunkt nach erfolgreichem Speichern einer Aufnahme ist `Recorder.onRecordingSaved` in `Sources/Ready2Record/Recorder.swift`.
-
-Die Ordnerliste scrollt unabhängig vom festen Aktionsbereich unten links. Unter
-**Neuer Ordner** bleiben Session, manuelle Aufnahme, Einstellungen und Version
-sichtbar. Aufnahme- und Fehlerstatus erscheinen dort bei Bedarf; die Ruheanzeige
-„Bereit“ und die frühere fensterbreite untere Leiste entfallen.
-
-
-Beim manuellen Start lässt sich das Warten auf Audiosignale über **Abbrechen** beenden.
-Während einer laufenden Aufnahme speichert **Aufnahme stoppen** das Ergebnis;
-**Abbrechen** verwirft die Aufnahme nach Bestätigung.
-Eine aktive Session zeigt einen dezent pulsierenden roten Punkt und ihren Status direkt
-im Session-Button. Bei aktivierter macOS-Option „Bewegung reduzieren“ bleibt der Punkt ruhig.
-
-### Diagnose bei Problemen
-
-Unter **Einstellungen → Diagnose** lässt sich „Erweiterte Diagnose aktivieren“ einschalten (standardmäßig aus). Anschließend das Problem erneut auslösen und mit „Protokoll exportieren …“ eine JSONL-Datei speichern. Die Einstellung bleibt nach einem Neustart erhalten. Ausschalten beendet die zusätzliche Protokollierung sofort; „Protokoll löschen“ entfernt die gespeicherten Diagnoseprotokolle.
-
-Die lokalen Protokolle liegen in `~/Library/Logs/Ready2Record/`, sind auf zwei Dateien mit jeweils etwa 1 MB begrenzt und enthalten Zeitpunkte, App-/macOS-Version, Architektur, Ablaufereignisse sowie Fehlercodes und Quellcodepositionen. Audioinhalte, Transkripte, Notizen, Aufnahme-Dateinamen, vollständige Pfade und rohe Transkriptionsausgaben werden nicht aufgenommen. Es erfolgt kein automatischer Upload. Bereits vorhandene technische Audio-Timing-Dateien zur Wiederherstellung bleiben von diesem Schalter unberührt.
+Ready2Record is distributed under the [GNU Affero General Public License v3](LICENSE). The recording approach is derived from [QuickRecorder](https://github.com/lihaoyun6/QuickRecorder) by lihaoyun6. The transcription helper was adapted from [HephX/transcripter](https://github.com/HephX/transcripter). See the [third-party notices](transcriber/THIRD-PARTY-NOTICES.txt) for bundled transcription dependencies.

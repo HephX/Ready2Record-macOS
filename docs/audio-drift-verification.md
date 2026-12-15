@@ -1,4 +1,4 @@
-# Audio drift verification — issue #10
+# Audio drift verification
 
 ## Confirmed code defects and scope
 
@@ -29,7 +29,7 @@ User will test with headphones/AirPods. Issue #10 must remain open until hardwar
 2. Record a 5-minute control, then 30 and 60 minutes. Include identifiable, short speech or agreed sound markers from both parties near the start and end. A shared reference signal is preferable to conversational response latency when measuring drift.
 3. Note Mac/macOS, devices, call app, call duration, format/device changes and any interruption. Repeat with internal microphone/speaker when available; include an AirPods profile/format change if reproducible.
 4. Compare the change in relative timing between start and end. Record actual measured milliseconds and the measurement method; do not infer synchronization from equal file durations.
-5. Preserve the associated timing JSON from `<selected root>/.zwischenaufnahmen/Diagnose/`. Finder's “Go to Folder” accepts this path. Files are named with recording start date and session UUID and contain timing/counts only, no recorded audio or transcript. Rename of an audio file does not rename these diagnostic files.
+5. Preserve the associated timing JSON from `<selected root>/.intermediate-recordings/Diagnostics/` (legacy libraries may use `.zwischenaufnahmen/Diagnostics/`). Finder's “Go to Folder” accepts this path. Files are named with recording start date and session UUID and contain timing/counts only, no recorded audio or transcript. Rename of an audio file does not rename these diagnostic files.
 6. On failure, the per-source M4A files, `timing.json` and `diagnostics.json` remain in the session's recovery directory. The raw M4A files now contain contiguous PCM; consult diagnostic segments to reconstruct gaps and clock drift.
 
 | Device setup | 5 min | 30 min | 60 min | Start/end offset measurements |
