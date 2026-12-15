@@ -1,0 +1,22 @@
+{
+  "repository": "Systran/faster-whisper-small",
+  "revision": "2ec96c5472da50d38d40c0cfe0602af2e94b4c8a",
+  "files": {
+    "config.json": {
+      "size": 2370,
+      "git_sha1": "e5047537059bd8f182d9ca64c470201585015187"
+    },
+    "model.bin": {
+      "size": 483546902,
+      "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+    },
+    "tokenizer.json": {
+      "size": 2203239,
+      "git_sha1": "7818adb6de9fa3064d3ff81226fdd675be1f6344"
+    },
+    "vocabulary.txt": {
+      "size": 459861,
+      "git_sha1": "c9074644d9d1205686f16d411564729461324b75"
+    }
+  }
+}

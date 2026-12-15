@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Ready2Record</string>
+	<key>CFBundleExecutable</key>
+	<string>Ready2Record</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>de.ready2record.app</string>
+	<key>CFBundleName</key>
+	<string>Ready2Record</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.3.1</string>
+	<key>CFBundleVersion</key>
+	<string>33</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.2</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Ready2Record nimmt nach Ihrem Klick auf „Aufnahme starten“ das Systemaudio (Stimme Ihres Gesprächspartners) auf.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ready2Record nimmt nach Ihrem Klick auf „Aufnahme starten“ Ihre Stimme über das Mikrofon auf.</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Ready2Record erkennt beim manuellen Start das Meeting-Fenster und nimmt dessen Bild und App-Ton auf.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://updates.salitech.de/ready2record/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>4Cpcm/eAC0IEH8rQLsgIEKrOqURbZzoMvjC7LSLGOf0=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+</dict>
+</plist>

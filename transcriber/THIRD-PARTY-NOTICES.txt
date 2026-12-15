@@ -1,0 +1,13 @@
+Ready2Record local transcription
+
+CPython 3.12.11: Python Software Foundation license; see PYTHON-LICENSE.txt.
+Distribution: https://github.com/astral-sh/python-build-standalone
+
+Python packages (faster-whisper, CTranslate2, PyAV, ONNX Runtime, tokenizers and
+transitive dependencies): their installed *.dist-info license files and metadata
+are retained in TranscriptionRuntime/python/lib/python3.12/site-packages.
+PyAV wheels include FFmpeg and codec libraries; see av-*.dist-info/licenses.
+
+Whisper small model: https://huggingface.co/Systran/faster-whisper-small
+Converted from OpenAI Whisper (MIT): https://github.com/openai/whisper
+The exact model revision and integrity hashes are in model-manifest.json.

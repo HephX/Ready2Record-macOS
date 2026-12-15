@@ -1,0 +1,9 @@
+.build/
+build/
+.DS_Store
+.env
+.env.local
+.env.*.local
+
+# Local design drafts
+Resources/AppIcon-concept-*
